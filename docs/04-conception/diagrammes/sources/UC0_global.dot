@@ -1,0 +1,60 @@
+digraph G {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=13, nodesep=0.22, ranksep=1.6, pad=0.3, bgcolor=white, newrank=true, splines=true];
+ node  [fontname="DejaVu Sans", fontsize=12];
+ edge  [fontname="DejaVu Sans", fontsize=10, color="#455A64", arrowhead=none];
+ PRO [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Producteur", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ AGT [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Agent de vulgarisation\n(mobile + web)", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ DEL [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Délégué\nd'arrondissement", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ ADM [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Administrateur", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ subgraph cluster_sys { label="Système AgriConseil"; style=rounded; color="#9E9E9E"; fontsize=14;
+ UA [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="S'authentifier", margin="0.12,0.04"];
+ U1 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F1 Recenser et gérer\nses producteurs", margin="0.12,0.04"];
+ U2 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F2 Relever une\nparcelle au GPS (mobile)", margin="0.12,0.04"];
+ U6 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F6 Synchroniser\nles données", margin="0.12,0.04"];
+ U7 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F7 Distribuer des intrants\net payer (Orange Money)", margin="0.12,0.04"];
+ U5 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F5 Signaler / diagnostiquer\nune maladie", margin="0.12,0.04"];
+ U3 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F3 Consulter / gérer\nle calendrier cultural", margin="0.12,0.04"];
+ U8 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F8 Générer la\nfiche PDF", margin="0.12,0.04"];
+ U4 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F4 Envoyer des\nSMS", margin="0.12,0.04"];
+ U9 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F9 Consulter la carte\ndes exploitations", margin="0.12,0.04"];
+ U10 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="F10 Tableau de bord\net export Excel", margin="0.12,0.04"];
+ UR [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer les agents et\nréaffecter les producteurs", margin="0.12,0.04"];
+ UG [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer comptes, référentiels\net paramètres", margin="0.12,0.04"];
+ }
+ GW [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFournisseur SMS"];
+ MM [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nAgrégateur\n(Orange Money)"];
+ {rank=min; PRO; AGT;}
+ {rank=max; DEL; ADM; GW; MM;}
+ AGT -> UA [tailport=e, headport=w];
+ AGT -> U1 [tailport=e, headport=w];
+ AGT -> U2 [tailport=e, headport=w];
+ AGT -> U6 [tailport=e, headport=w];
+ AGT -> U7 [tailport=e, headport=w];
+ AGT -> U5 [tailport=e, headport=w];
+ AGT -> U3 [tailport=e, headport=w];
+ AGT -> U8 [tailport=e, headport=w];
+ AGT -> U4 [tailport=e, headport=w];
+ AGT -> U9 [tailport=e, headport=w];
+ PRO -> UA [tailport=e, headport=w];
+ PRO -> U7 [tailport=e, headport=w];
+ PRO -> U5 [tailport=e, headport=w];
+ PRO -> U3 [tailport=e, headport=w];
+ UA -> DEL [tailport=e, headport=w];
+ U1 -> DEL [tailport=e, headport=w];
+ U5 -> DEL [tailport=e, headport=w];
+ U3 -> DEL [tailport=e, headport=w];
+ U8 -> DEL [tailport=e, headport=w];
+ U4 -> DEL [tailport=e, headport=w];
+ U9 -> DEL [tailport=e, headport=w];
+ U10 -> DEL [tailport=e, headport=w];
+ UR -> DEL [tailport=e, headport=w];
+ UA -> ADM [tailport=e, headport=w];
+ U3 -> ADM [tailport=e, headport=w];
+ U4 -> ADM [tailport=e, headport=w];
+ U9 -> ADM [tailport=e, headport=w];
+ U10 -> ADM [tailport=e, headport=w];
+ UR -> ADM [tailport=e, headport=w];
+ UG -> ADM [tailport=e, headport=w];
+ U4 -> GW;
+ U7 -> MM;
+}

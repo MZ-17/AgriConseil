@@ -1,0 +1,39 @@
+digraph G {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=13, nodesep=0.22, ranksep=0.9, pad=0.3, bgcolor=white, newrank=true, splines=true];
+ node  [fontname="DejaVu Sans", fontsize=12];
+ edge  [fontname="DejaVu Sans", fontsize=10, color="#455A64", arrowhead=none];
+ ADM [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Administrateur", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ subgraph cluster_sys { label="AgriConseil — Administrateur (web React)"; style=rounded; color="#9E9E9E"; fontsize=14;
+ a [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Se connecter (US-39)", margin="0.12,0.04"];
+ u [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer tous les comptes\n(délégués, agents) (US-40)", margin="0.12,0.04"];
+ rv [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Révoquer un appareil", margin="0.12,0.04"];
+ ref [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer zones, territoire,\ncultures, campagnes (US-11)", margin="0.12,0.04"];
+ cal [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer le calendrier\ncultural (US-12)", margin="0.12,0.04"];
+ mod [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer les modèles\nde SMS", margin="0.12,0.04"];
+ mal [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer le catalogue\ndes maladies (US-24)", margin="0.12,0.04"];
+ int [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer intrants, plafonds\net dotations (US-29)", margin="0.12,0.04"];
+ vs [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Valider / rejeter une\ngrosse campagne SMS (US-16)", margin="0.12,0.04"];
+ cs [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Créer une campagne\nnationale (US-15)", margin="0.12,0.04"];
+ par [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer les paramètres\n(48 h, plafonds SMS)", margin="0.12,0.04"];
+ aud [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter le journal\nd'activité (US-40)", margin="0.12,0.04"];
+ map [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter carte et tableau\nde bord (US-35, US-37)", margin="0.12,0.04"];
+ xl [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Exporter en Excel\n(US-38)", margin="0.12,0.04"];
+ }
+ GW [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFournisseur SMS"];
+ ADM -> a [tailport=e, headport=w];
+ ADM -> u [tailport=e, headport=w];
+ ADM -> ref [tailport=e, headport=w];
+ ADM -> cal [tailport=e, headport=w];
+ ADM -> mod [tailport=e, headport=w];
+ ADM -> mal [tailport=e, headport=w];
+ ADM -> int [tailport=e, headport=w];
+ ADM -> vs [tailport=e, headport=w];
+ ADM -> cs [tailport=e, headport=w];
+ ADM -> par [tailport=e, headport=w];
+ ADM -> aud [tailport=e, headport=w];
+ ADM -> map [tailport=e, headport=w];
+ u -> rv [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ map -> xl [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ cs -> GW;
+ {rank=max; GW;}
+}

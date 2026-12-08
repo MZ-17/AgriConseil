@@ -1,0 +1,510 @@
+// AgriConseil — schéma V3 (généré depuis agriconseil_schema.sql)
+// À coller sur https://dbdiagram.io pour l'éditer visuellement
+
+Table zones_agroecologiques {
+  id bigint [pk]
+  code varchar(10) [unique, not null, note: 'ZAE1 … ZAE5']
+  nom_fr varchar(120) [not null]
+  nom_en varchar(120) [not null]
+  description text
+  Note: 'ZoneAgroecologique'
+}
+
+Table regions {
+  id bigint [pk]
+  code varchar(5) [unique, not null, note: 'CE, LT, OU …']
+  nom varchar(80) [not null]
+  Note: 'Region'
+}
+
+Table departements {
+  id bigint [pk]
+  region_id bigint [not null]
+  nom varchar(80) [not null]
+  Note: 'Departement'
+}
+
+Table arrondissements {
+  id bigint [pk]
+  departement_id bigint [not null]
+  zone_agroecologique_id bigint [not null]
+  code varchar(5) [unique, not null, note: 'OBA (Obala)']
+  nom varchar(80) [not null]
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  Note: 'Arrondissement'
+}
+
+Table villages {
+  id bigint [pk]
+  arrondissement_id bigint [not null]
+  nom varchar(100) [not null]
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  indexes {
+    (arrondissement_id, nom) [unique]
+  }
+  Note: 'Village'
+}
+
+Table cultures {
+  id bigint [pk]
+  code varchar(20) [unique, not null, note: 'CACAO, MAIS, MANIOC']
+  nom_fr varchar(80) [not null]
+  nom_en varchar(80) [not null]
+  type varchar [not null]
+  rendement_reference_t_ha decimal(6,2) [not null]
+  cycle_jours smallint
+  couleur_carte char(7) [not null]
+  Note: 'Culture'
+}
+
+Table campagnes_agricoles {
+  id bigint [pk]
+  libelle varchar(40) [unique, not null, note: '2027-A']
+  annee smallint [not null]
+  saison varchar [not null]
+  date_debut date [not null]
+  date_fin date [not null]
+  active boolean [not null]
+  Note: 'CampagneAgricole'
+}
+
+Table parametres {
+  cle varchar(60) [pk, note: 'escalade.delai_heures=48, sms.plafond_agent_jour, sms.seuil_validation=1000 …']
+  valeur varchar(255) [not null]
+  description varchar(255)
+  Note: 'Parametre'
+}
+
+Table users {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  nom varchar(80) [not null]
+  prenom varchar(80)
+  telephone varchar(15) [unique, not null, note: '+2376XXXXXXXX']
+  email varchar(150) [unique]
+  password varchar(255) [note: 'NULL : producteur (code SMS)']
+  role varchar [not null, note: 'enum App\Enums\Role']
+  langue varchar [not null]
+  actif boolean [not null]
+  arrondissement_id bigint [note: 'délégué / agent']
+  cree_par bigint [note: 'admin (délégué) ou délégué (agent)']
+  derniere_connexion_at timestamp
+  deleted_at timestamp
+  Note: 'User'
+}
+
+Table agent_village {
+  agent_id bigint [pk]
+  village_id bigint [pk]
+  Note: 'secteur couvert par un agent (pivot)'
+}
+
+Table appareils {
+  id bigint [pk]
+  uuid char(36) [unique, not null, note: 'généré par le téléphone']
+  user_id bigint [not null]
+  token_id bigint [note: 'personal_access_tokens.id (Sanctum)']
+  nom varchar(100) [not null, note: '« Tecno Spark 10 »']
+  plateforme varchar [not null]
+  version_app varchar(20)
+  fcm_token varchar(255)
+  curseur_sync varchar(40)
+  derniere_synchro_at timestamp
+  revoque_at timestamp
+  Note: 'Appareil'
+}
+
+Table codes_verification {
+  id bigint [pk]
+  telephone varchar(15) [not null]
+  code_hash varchar(255) [not null]
+  objet varchar [not null]
+  tentatives tinyint [not null]
+  expire_at timestamp [not null, note: '+ 10 min']
+  utilise_at timestamp
+  Note: 'CodeVerification (codes SMS à usage unique)'
+}
+
+Table journal_activites {
+  id bigint [pk]
+  user_id bigint
+  action varchar [not null]
+  sujet_type varchar(60) [note: 'App\Models\Producteur …']
+  sujet_id bigint
+  details json [note: 'avant / après']
+  ip varchar(45)
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  Note: 'JournalActivite (écrit par JournalObserver)'
+}
+
+Table organisations {
+  id bigint [pk]
+  village_id bigint [not null]
+  nom varchar(150) [not null]
+  type varchar [not null]
+  telephone varchar(15)
+  Note: 'Organisation (GIC, coopérative)'
+}
+
+Table producteurs {
+  id bigint [pk]
+  uuid char(36) [unique, not null, note: 'identifiant public (URL), généré par le mobile']
+  code_producteur varchar(25) [unique, note: 'AGC-OBA-2027-00042 (attribué par le serveur)']
+  user_id bigint [unique, note: 'compte mobile éventuel']
+  agent_id bigint [note: 'NULL = non assigné (agent parti)']
+  village_id bigint [not null]
+  organisation_id bigint
+  nom varchar(80) [not null]
+  prenom varchar(80)
+  sexe varchar [not null]
+  date_naissance date
+  annee_naissance smallint
+  telephone varchar(15) [not null, note: 'non unique (téléphone partagé)']
+  langue varchar [not null]
+  point_repere varchar(255)
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  photo_path varchar(255)
+  consentement_at timestamp [not null, note: 'obligatoire à la création']
+  sms_actif boolean [not null, note: 'FALSE après STOP']
+  statut varchar [not null]
+  motif_rejet varchar(255)
+  version int [not null, note: 'contrôle des conflits (409)']
+  deleted_at timestamp
+  Note: 'Producteur'
+}
+
+Table affectations {
+  id bigint [pk]
+  producteur_id bigint [not null]
+  agent_id bigint [not null]
+  affecte_par bigint [note: 'délégué / admin ; NULL = agent créateur']
+  date_debut timestamp [not null]
+  date_fin timestamp [note: 'NULL = affectation en cours']
+  motif varchar(255)
+  Note: 'Affectation (historique producteur ↔ agent)'
+}
+
+Table pieces_producteur {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  producteur_id bigint [not null]
+  type varchar [not null]
+  fichier_path varchar(255) [not null, note: 'disque privé']
+  deleted_at timestamp
+  Note: 'PieceProducteur'
+}
+
+Table parcelles {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  producteur_id bigint [not null]
+  releve_par bigint [note: 'agent']
+  nom varchar(100) [not null]
+  polygone json [not null, note: 'GeoJSON Polygon [[lng,lat],…]']
+  nb_sommets smallint [not null]
+  superficie_ha decimal(10,4) [not null, note: 'calcul serveur (fait foi)']
+  superficie_mobile_ha decimal(10,4) [note: 'calcul téléphone (contrôle d’écart)']
+  perimetre_m decimal(10,1)
+  precision_moyenne_m decimal(5,1)
+  mode_releve varchar [not null]
+  centroide_lat decimal(10,7)
+  centroide_lng decimal(10,7)
+  releve_le timestamp
+  version int [not null]
+  deleted_at timestamp
+  Note: 'Parcelle'
+}
+
+Table cultures_parcelles {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  parcelle_id bigint [not null]
+  culture_id bigint [not null]
+  campagne_agricole_id bigint [not null]
+  superficie_cultivee_ha decimal(10,4) [not null, note: 'Σ ≤ superficie de la parcelle']
+  date_semis date
+  variete varchar(80)
+  rendement_observe_t_ha decimal(6,2) [note: 'remplace la référence s’il est saisi']
+  statut varchar [not null]
+  version int [not null]
+  deleted_at timestamp
+  Note: 'CultureParcelle (culture pratiquée sur une parcelle pour une campagne)'
+}
+
+Table calendriers_culturaux {
+  id bigint [pk]
+  culture_id bigint [not null]
+  zone_agroecologique_id bigint [not null]
+  type_activite varchar [not null]
+  titre_fr varchar(120) [not null]
+  titre_en varchar(120) [not null]
+  conseil_fr text [not null]
+  conseil_en text [not null]
+  sms_fr varchar(160) [not null]
+  sms_en varchar(160) [not null]
+  mode_planification varchar [not null]
+  jours_apres_semis smallint
+  mois_debut tinyint
+  jour_debut tinyint
+  duree_jours smallint [not null]
+  Note: 'CalendrierCultural (une activité par ligne)'
+}
+
+Table modeles_sms {
+  id bigint [pk]
+  code varchar(40) [unique, not null, note: 'ALERTE_PLUIE, RECU_PAIEMENT, CODE_CONNEXION …']
+  type varchar [not null]
+  contenu_fr varchar(480) [not null, note: 'variables {nom}, {culture}, {montant}']
+  contenu_en varchar(480) [not null]
+  actif boolean [not null]
+  Note: 'ModeleSms (textes types FR/EN)'
+}
+
+Table campagnes_sms {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  type varchar [not null]
+  origine varchar [not null]
+  modele_sms_id bigint
+  titre varchar(120) [not null]
+  message_fr varchar(480) [not null]
+  message_en varchar(480) [not null]
+  criteres json [note: '{villages:[…], cultures:[…], producteurs:[…]}']
+  arrondissement_id bigint [note: 'NULL = plusieurs / national']
+  statut varchar [not null]
+  planifiee_pour timestamp
+  nb_destinataires int [not null]
+  nb_segments tinyint [not null]
+  cout_estime_fcfa int [not null]
+  cree_par bigint [note: 'NULL = automatique']
+  valide_par bigint
+  valide_at timestamp
+  motif_rejet varchar(255)
+  Note: 'CampagneSms'
+}
+
+Table sms_logs {
+  id bigint [pk]
+  campagne_sms_id bigint
+  producteur_id bigint [note: 'NULL = SMS de code de connexion']
+  calendrier_cultural_id bigint [note: 'conseil automatique']
+  culture_parcelle_id bigint
+  telephone varchar(15) [not null]
+  langue varchar [not null]
+  contenu varchar(480) [not null, note: 'texte translittéré GSM-7']
+  nb_segments tinyint [not null]
+  statut varchar [not null, note: 'enum StatutSms']
+  fournisseur_message_id varchar(100)
+  tentatives tinyint [not null]
+  erreur varchar(255)
+  envoye_at timestamp
+  delivre_at timestamp
+  indexes {
+    (calendrier_cultural_id, culture_parcelle_id) [unique]
+    (campagne_sms_id, telephone) [unique]
+  }
+  Note: 'SmsLog (un SMS envoyé à un producteur)'
+}
+
+Table maladies {
+  id bigint [pk]
+  culture_id bigint [not null]
+  nom_fr varchar(120) [not null, note: 'Pourriture brune des cabosses']
+  nom_en varchar(120) [not null, note: 'Black pod disease']
+  type varchar [not null]
+  symptomes_fr text [not null]
+  symptomes_en text [not null]
+  traitement_fr text [not null]
+  traitement_en text [not null]
+  photo_reference_path varchar(255)
+  Note: 'Maladie (catalogue)'
+}
+
+Table signalements_maladies {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  code_suivi varchar(20) [unique, note: 'SIG-2027-000123']
+  producteur_id bigint [not null]
+  parcelle_id bigint
+  culture_id bigint [not null]
+  saisi_par bigint [not null, note: 'compte producteur ou agent']
+  description varchar(500)
+  latitude decimal(10,7)
+  longitude decimal(10,7)
+  statut varchar [not null, note: 'enum StatutSignalement']
+  escalade_at timestamp [note: 'après 48 h sans prise en charge']
+  version int [not null]
+  deleted_at timestamp
+  Note: 'SignalementMaladie'
+}
+
+Table photos_signalement {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  signalement_maladie_id bigint [not null]
+  fichier_path varchar(255) [not null]
+  Note: 'PhotoSignalement (1 à 3 par signalement)'
+}
+
+Table diagnostics {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  signalement_maladie_id bigint [unique, not null]
+  agent_id bigint [not null]
+  maladie_id bigint [note: 'NULL = « autre »']
+  autre_maladie varchar(150)
+  gravite varchar [not null]
+  recommandation varchar(480) [not null]
+  diagnostique_at timestamp [not null]
+  Note: 'Diagnostic (au plus un par signalement)'
+}
+
+Table intrants {
+  id bigint [pk]
+  code varchar(20) [unique, not null, note: 'NPK-20-10-10']
+  nom_fr varchar(120) [not null]
+  nom_en varchar(120) [not null]
+  type varchar [not null]
+  unite varchar [not null]
+  prix_unitaire_fcfa int [not null]
+  prix_subventionne_fcfa int [not null, note: 'part payée par le producteur']
+  plafond_par_ha decimal(8,2) [not null]
+  actif boolean [not null]
+  Note: 'Intrant (catalogue)'
+}
+
+Table dotations {
+  id bigint [pk]
+  arrondissement_id bigint [not null]
+  campagne_agricole_id bigint [not null]
+  intrant_id bigint [not null]
+  quantite_allouee decimal(12,2) [not null]
+  indexes {
+    (arrondissement_id, campagne_agricole_id, intrant_id) [unique]
+  }
+  Note: 'Dotation (quantité allouée à un arrondissement)'
+}
+
+Table distributions {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  numero varchar(25) [unique, note: 'DIS-OBA-2027-00012']
+  producteur_id bigint [not null]
+  agent_id bigint [not null]
+  campagne_agricole_id bigint [not null]
+  montant_total_fcfa int [not null, note: 'Σ quantité × prix unitaire']
+  quote_part_fcfa int [not null, note: 'Σ quantité × prix subventionné']
+  statut varchar [not null]
+  photo_bon_path varchar(255)
+  remise_at timestamp
+  version int [not null]
+  deleted_at timestamp
+  Note: 'Distribution (le bon : en-tête)'
+}
+
+Table distributions_intrants {
+  id bigint [pk]
+  distribution_id bigint [not null]
+  intrant_id bigint [not null]
+  quantite decimal(10,2) [not null]
+  prix_unitaire_fcfa int [not null, note: 'prix figés au moment de la distribution']
+  prix_subventionne_fcfa int [not null]
+  indexes {
+    (distribution_id, intrant_id) [unique]
+  }
+  Note: 'DistributionIntrant (une ligne du bon)'
+}
+
+Table paiements {
+  id bigint [pk]
+  uuid char(36) [unique, not null]
+  distribution_id bigint [not null]
+  mode varchar [not null]
+  agregateur varchar [note: 'choix final en tâche 8']
+  telephone_payeur varchar(15)
+  montant_fcfa int [not null]
+  reference_interne varchar(40) [unique, not null, note: 'PAY-20271015-8F3K2']
+  reference_agregateur varchar(100)
+  numero_recu varchar(30) [note: 'paiement en espèces']
+  statut varchar [not null]
+  payload_webhook json
+  encaisse_par bigint [note: 'agent (espèces)']
+  confirme_at timestamp
+  Note: 'Paiement'
+}
+
+Table operations_sync {
+  id bigint [pk]
+  uuid_operation char(36) [unique, not null, note: 'une opération reçue deux fois est ignorée']
+  appareil_id bigint [not null]
+  entite varchar(40) [not null, note: 'producteur, parcelle, distribution …']
+  uuid_entite char(36) [not null]
+  action varchar [not null]
+  payload json [not null]
+  version_client int
+  statut varchar [not null]
+  code_erreur varchar(40) [note: 'PRODUCTEUR_REAFFECTE, VERSION_CONFLIT …']
+  message varchar(255)
+  resolu_at timestamp
+  recu_at timestamp [not null]
+  Note: 'OperationSync (idempotence + conflits)'
+}
+
+Ref: departements.region_id > regions.id
+Ref: arrondissements.departement_id > departements.id
+Ref: arrondissements.zone_agroecologique_id > zones_agroecologiques.id
+Ref: villages.arrondissement_id > arrondissements.id
+Ref: users.arrondissement_id > arrondissements.id
+Ref: users.cree_par > users.id
+Ref: agent_village.agent_id > users.id
+Ref: agent_village.village_id > villages.id
+Ref: appareils.user_id > users.id
+Ref: journal_activites.user_id > users.id
+Ref: organisations.village_id > villages.id
+Ref: producteurs.user_id > users.id
+Ref: producteurs.agent_id > users.id
+Ref: producteurs.village_id > villages.id
+Ref: producteurs.organisation_id > organisations.id
+Ref: affectations.producteur_id > producteurs.id
+Ref: affectations.agent_id > users.id
+Ref: affectations.affecte_par > users.id
+Ref: pieces_producteur.producteur_id > producteurs.id
+Ref: parcelles.producteur_id > producteurs.id
+Ref: parcelles.releve_par > users.id
+Ref: cultures_parcelles.parcelle_id > parcelles.id
+Ref: cultures_parcelles.culture_id > cultures.id
+Ref: cultures_parcelles.campagne_agricole_id > campagnes_agricoles.id
+Ref: calendriers_culturaux.culture_id > cultures.id
+Ref: calendriers_culturaux.zone_agroecologique_id > zones_agroecologiques.id
+Ref: campagnes_sms.modele_sms_id > modeles_sms.id
+Ref: campagnes_sms.arrondissement_id > arrondissements.id
+Ref: campagnes_sms.cree_par > users.id
+Ref: campagnes_sms.valide_par > users.id
+Ref: sms_logs.campagne_sms_id > campagnes_sms.id
+Ref: sms_logs.producteur_id > producteurs.id
+Ref: sms_logs.calendrier_cultural_id > calendriers_culturaux.id
+Ref: sms_logs.culture_parcelle_id > cultures_parcelles.id
+Ref: maladies.culture_id > cultures.id
+Ref: signalements_maladies.producteur_id > producteurs.id
+Ref: signalements_maladies.parcelle_id > parcelles.id
+Ref: signalements_maladies.culture_id > cultures.id
+Ref: signalements_maladies.saisi_par > users.id
+Ref: photos_signalement.signalement_maladie_id > signalements_maladies.id
+Ref: diagnostics.signalement_maladie_id > signalements_maladies.id
+Ref: diagnostics.agent_id > users.id
+Ref: diagnostics.maladie_id > maladies.id
+Ref: dotations.arrondissement_id > arrondissements.id
+Ref: dotations.campagne_agricole_id > campagnes_agricoles.id
+Ref: dotations.intrant_id > intrants.id
+Ref: distributions.producteur_id > producteurs.id
+Ref: distributions.agent_id > users.id
+Ref: distributions.campagne_agricole_id > campagnes_agricoles.id
+Ref: distributions_intrants.distribution_id > distributions.id
+Ref: distributions_intrants.intrant_id > intrants.id
+Ref: paiements.distribution_id > distributions.id
+Ref: paiements.encaisse_par > users.id
+Ref: operations_sync.appareil_id > appareils.id

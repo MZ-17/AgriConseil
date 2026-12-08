@@ -1,0 +1,36 @@
+digraph G {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=13, nodesep=0.22, ranksep=0.9, pad=0.3, bgcolor=white, newrank=true, splines=true];
+ node  [fontname="DejaVu Sans", fontsize=12];
+ edge  [fontname="DejaVu Sans", fontsize=10, color="#455A64", arrowhead=none];
+ PRO [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Producteur", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ subgraph cluster_sys { label="AgriConseil — Producteur (SMS + app Flutter)"; style=rounded; color="#9E9E9E"; fontsize=14;
+ a [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Se connecter par\ncode SMS (US-39)", margin="0.12,0.04"];
+ b [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Recevoir conseils et\nalertes par SMS (US-14, US-19)", margin="0.12,0.04"];
+ c [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Se désinscrire\ndes SMS (US-06)", margin="0.12,0.04"];
+ d [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter le calendrier\nde ses cultures (US-13)", margin="0.12,0.04"];
+ e [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Signaler une maladie\npar photo (US-21)", margin="0.12,0.04"];
+ k [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Prendre / joindre\nune photo", margin="0.12,0.04"];
+ f [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Suivre son signalement\net lire le diagnostic", margin="0.12,0.04"];
+ g [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter ses parcelles\net intrants reçus", margin="0.12,0.04"];
+ h [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Payer sa quote-part par\nOrange Money (US-31)", margin="0.12,0.04"];
+ i [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Recevoir une\nnotification push (US-20)", margin="0.12,0.04"];
+ }
+ GW [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFournisseur SMS"];
+ MM [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nAgrégateur\n(Orange Money)"];
+ FCM [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFirebase Cloud\nMessaging"];
+ PRO -> a [tailport=e, headport=w];
+ PRO -> b [tailport=e, headport=w];
+ PRO -> c [tailport=e, headport=w];
+ PRO -> d [tailport=e, headport=w];
+ PRO -> e [tailport=e, headport=w];
+ PRO -> g [tailport=e, headport=w];
+ PRO -> h [tailport=e, headport=w];
+ PRO -> i [tailport=e, headport=w];
+ e -> k [style=dashed, arrowhead=vee, label="«include»", fontcolor="#455A64"];
+ e -> f [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ b -> GW;
+ a -> GW;
+ h -> MM;
+ i -> FCM;
+ {rank=max; GW; MM; FCM;}
+}

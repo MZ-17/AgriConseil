@@ -1,0 +1,50 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor P as Producteur
+  participant App as App Flutter<br/>(espace producteur)
+  participant API as API Laravel<br/>PaiementController
+  participant PS as PaiementService
+  participant DB as MySQL
+  participant AG as Agrégateur sandbox<br/>(CinetPay ou NotchPay)
+  participant OM as Orange Money
+  participant Q as File d'attente
+  P->>App: ouvre la distribution "en attente de paiement" (quote-part 8 000 FCFA)
+  P->>App: choisit Orange Money, confirme son numéro
+  App->>API: POST /api/v1/distributions/{uuid}/paiements<br/>{mode: orange_money, telephone}
+  API->>API: Policy : distribution du producteur connecté
+  API->>PS: initierOrangeMoney(distribution, telephone)
+  PS->>DB: statut = en_attente_paiement et montant = quote-part ?
+  PS->>DB: Paiement {statut: initie, reference_interne: PAY-…}
+  PS->>AG: initier(montant, telephone, reference, callback_url)
+  AG-->>PS: {reference_agregateur, statut: pending}
+  PS->>DB: Paiement.statut = en_attente
+  API-->>App: 202 {data: paiement, message: "Validez sur votre téléphone"}
+  AG->>OM: demande de débit
+  OM-->>P: invite de confirmation sur le téléphone
+  P->>OM: confirme avec son code secret Orange Money
+  OM-->>AG: débit accepté (ou refusé, ou délai dépassé)
+  AG->>API: POST /api/v1/webhooks/paiements/{agregateur} (signé, hors auth)
+  API->>PS: traiterWebhook(requête)
+  PS->>PS: vérifier la signature
+  alt Signature invalide
+    API-->>AG: 401 + journalisation
+  else Signature valide
+    PS->>DB: retrouver le paiement par référence (déjà traité ? → 200, idempotence)
+    PS->>AG: verifierStatut(reference_agregateur)
+    AG-->>PS: statut confirmé
+    alt Paiement réussi
+      PS->>DB: transaction : Paiement = reussi, Distribution = payee,<br/>journal_activites "paiement"
+      PS->>Q: SMS de reçu (modèle RECU_PAIEMENT) + notification push
+      API-->>AG: 200
+      Q-->>P: SMS "Paiement de 8000 FCFA recu. Ref PAY-…"
+    else Refusé ou expiré
+      PS->>DB: Paiement = echoue ou expire, la distribution reste en attente
+      API-->>AG: 200
+    end
+  end
+  loop Toutes les 5 s pendant 2 min (ou push)
+    App->>API: GET /api/v1/paiements/{uuid}
+    API-->>App: {data: {statut}}
+  end
+  App-->>P: reçu affiché, ou bouton "Réessayer"

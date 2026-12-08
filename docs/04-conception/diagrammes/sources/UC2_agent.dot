@@ -1,0 +1,49 @@
+digraph G {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=13, nodesep=0.22, ranksep=0.9, pad=0.3, bgcolor=white, newrank=true, splines=true];
+ node  [fontname="DejaVu Sans", fontsize=12];
+ edge  [fontname="DejaVu Sans", fontsize=10, color="#455A64", arrowhead=none];
+ AGT [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Agent de vulgarisation", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ subgraph cluster_sys { label="AgriConseil — Agent (Flutter sur le terrain, web au bureau ; [mobile] = mobile seulement)"; style=rounded; color="#9E9E9E"; fontsize=14;
+ a [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Se connecter (US-39)", margin="0.12,0.04"];
+ p [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Précharger sa zone\n[mobile] (US-28)", margin="0.12,0.04"];
+ r [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Recenser un producteur\n(US-01)", margin="0.12,0.04"];
+ dup [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Détecter les doublons\n(US-04)", margin="0.12,0.04"];
+ r2 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Joindre des pièces\n(US-02)", margin="0.12,0.04"];
+ r3 [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Rechercher / modifier / masquer\nses producteurs (US-03)", margin="0.12,0.04"];
+ hist [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter l'historique\ndes affectations", margin="0.12,0.04"];
+ g [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Relever une parcelle\nau GPS [mobile] (US-07)", margin="0.12,0.04"];
+ s [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Calculer la superficie\n(US-08)", margin="0.12,0.04"];
+ carte [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Voir la carte de\nses parcelles (US-35)", margin="0.12,0.04"];
+ c [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Déclarer une culture\nsur une parcelle", margin="0.12,0.04"];
+ di [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Enregistrer une distribution\nd'intrants (US-30)", margin="0.12,0.04"];
+ pl [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Contrôler le plafond\n(RG-15)", margin="0.12,0.04"];
+ es [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Encaisser en espèces et\nconfirmer la remise (US-32)", margin="0.12,0.04"];
+ sig [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Saisir un signalement pour\nun producteur (US-21)", margin="0.12,0.04"];
+ dg [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Diagnostiquer un\nsignalement (US-22)", margin="0.12,0.04"];
+ sms [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Envoyer un conseil SMS\nà ses producteurs (US-41)", margin="0.12,0.04"];
+ pdf [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Générer la fiche\nPDF (US-34)", margin="0.12,0.04"];
+ sy [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Synchroniser et résoudre\nles conflits [mobile] (US-26, US-27)", margin="0.12,0.04"];
+ }
+ GW [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFournisseur SMS"];
+ AGT -> a [tailport=e, headport=w];
+ AGT -> p [tailport=e, headport=w];
+ AGT -> r [tailport=e, headport=w];
+ AGT -> r3 [tailport=e, headport=w];
+ AGT -> hist [tailport=e, headport=w];
+ AGT -> g [tailport=e, headport=w];
+ AGT -> carte [tailport=e, headport=w];
+ AGT -> c [tailport=e, headport=w];
+ AGT -> di [tailport=e, headport=w];
+ AGT -> es [tailport=e, headport=w];
+ AGT -> sig [tailport=e, headport=w];
+ AGT -> dg [tailport=e, headport=w];
+ AGT -> sms [tailport=e, headport=w];
+ AGT -> pdf [tailport=e, headport=w];
+ AGT -> sy [tailport=e, headport=w];
+ r -> dup [style=dashed, arrowhead=vee, label="«include»", fontcolor="#455A64"];
+ r -> r2 [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ g -> s [style=dashed, arrowhead=vee, label="«include»", fontcolor="#455A64"];
+ di -> pl [style=dashed, arrowhead=vee, label="«include»", fontcolor="#455A64"];
+ sms -> GW;
+ {rank=max; GW;}
+}

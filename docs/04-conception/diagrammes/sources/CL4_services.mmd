@@ -1,0 +1,74 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+classDiagram
+  direction LR
+  class SmsGateway {
+    <<interface>>
+    +envoyer(string tel, string texte) ResultatEnvoi
+    +envoyerLot(SmsLog[] lot) ResultatEnvoi[]
+    +traiterAccuse(Request r) AccuseReception
+  }
+  class SmsFake {
+    écrit les SMS dans les journaux
+  }
+  class SmsFournisseur {
+    fournisseur choisi en tâche 8
+  }
+  class PaymentGateway {
+    <<interface>>
+    +initier(Paiement p, string callbackUrl) ReponseAgregateur
+    +verifierStatut(string reference) StatutPaiement
+    +verifierSignature(Request r) bool
+  }
+  class CinetPayGateway
+  class NotchPayGateway
+  class CalculSuperficieService {
+    +superficieHa(array polygone) float
+    +perimetreM(array polygone) float
+    +estAutoIntersecte(array polygone) bool
+  }
+  class AffectationService {
+    +affecter(Producteur p, User agent, User par)
+    +reaffecter(Producteur p, User agent, string motif)
+    +liberer(User agentParti) int
+  }
+  class SyncService {
+    +push(Appareil a, array operations) array
+    +pull(User u, string depuis) array
+    +reference(User u) array
+  }
+  class ResolutionConflitService {
+    +verifier(OperationSync op) ResultatConflit
+  }
+  class CampagneSmsService {
+    +apercu(array criteres) Apercu
+    +lancer(CampagneSms c)
+    +conseilAgent(User agent, array producteurs, string texte)
+    +translitterer(string texte) string
+  }
+  class PaiementService {
+    +initierOrangeMoney(Distribution d, string tel) Paiement
+    +encaisserEspeces(Distribution d, string recu) Paiement
+    +traiterWebhook(Request r)
+  }
+  class FicheExploitationService {
+    +generer(Producteur p, string langue) Fichier
+  }
+  class JournalService {
+    +ecrire(string action, Model sujet, array details)
+  }
+  class EnvoyerSmsJob {
+    <<job>>
+    +int tries = 3
+    +handle(SmsGateway g)
+  }
+  SmsGateway <|.. SmsFake
+  SmsGateway <|.. SmsFournisseur
+  PaymentGateway <|.. CinetPayGateway
+  PaymentGateway <|.. NotchPayGateway
+  CampagneSmsService ..> EnvoyerSmsJob : dispatch
+  EnvoyerSmsJob ..> SmsGateway
+  PaiementService ..> PaymentGateway
+  SyncService ..> ResolutionConflitService
+  SyncService ..> CalculSuperficieService
+  ResolutionConflitService ..> AffectationService : historique
+  AffectationService ..> JournalService

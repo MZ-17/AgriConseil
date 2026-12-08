@@ -1,0 +1,143 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+classDiagram
+  direction TB
+  class ZoneAgroecologique {
+    +string code
+    +string nom_fr
+    +string nom_en
+  }
+  class Region {
+    +string code
+    +string nom
+  }
+  class Departement {
+    +string nom
+  }
+  class Arrondissement {
+    +string code
+    +string nom
+    +float latitude
+    +float longitude
+  }
+  class Village {
+    +string nom
+    +float latitude
+    +float longitude
+  }
+  class User {
+    +uuid uuid
+    +string nom
+    +string telephone
+    +string email
+    +Role role
+    +string langue
+    +bool actif
+    +estDelegueDe(Arrondissement a) bool
+    +peutGerer(User u) bool
+  }
+  class Appareil {
+    +uuid uuid
+    +string nom
+    +string plateforme
+    +string fcm_token
+    +datetime derniere_synchro_at
+    +datetime revoque_at
+    +revoquer()
+  }
+  class Organisation {
+    +string nom
+    +string type
+  }
+  class Producteur {
+    +uuid uuid
+    +string code_producteur
+    +string nom
+    +string prenom
+    +string sexe
+    +int annee_naissance
+    +string telephone
+    +string langue
+    +string point_repere
+    +float latitude
+    +float longitude
+    +datetime consentement_at
+    +bool sms_actif
+    +string statut
+    +int version
+    +superficieTotale() float
+    +estNonAssigne() bool
+    +scopeVisiblePar(User u)
+  }
+  class Affectation {
+    +datetime date_debut
+    +datetime date_fin
+    +string motif
+    +estEnCours() bool
+    +cloturer()
+  }
+  class PieceProducteur {
+    +string type
+    +string fichier_path
+  }
+  class Parcelle {
+    +uuid uuid
+    +string nom
+    +json polygone
+    +int nb_sommets
+    +float superficie_ha
+    +float superficie_mobile_ha
+    +float precision_moyenne_m
+    +string mode_releve
+    +int version
+    +ecartMobile() float
+  }
+  class Culture {
+    +string code
+    +string nom_fr
+    +string nom_en
+    +string type
+    +float rendement_reference_t_ha
+  }
+  class CampagneAgricole {
+    +string libelle
+    +int annee
+    +string saison
+    +bool active
+  }
+  class CultureParcelle {
+    +uuid uuid
+    +float superficie_cultivee_ha
+    +date date_semis
+    +string variete
+    +float rendement_observe_t_ha
+    +string statut
+    +rendementEstimeT() float
+  }
+  class Role {
+    <<enumeration>>
+    admin
+    delegue
+    agent
+    producteur
+  }
+  Region "1" *-- "1..*" Departement
+  Departement "1" *-- "1..*" Arrondissement
+  Arrondissement "1" *-- "1..*" Village
+  ZoneAgroecologique "1" -- "1..*" Arrondissement : regroupe
+  Arrondissement "0..1" -- "0..*" User : rattache (délégué, agent)
+  User "0..1" -- "0..*" User : crée (admin → délégué, délégué → agent)
+  User "0..*" -- "0..*" Village : couvre (agent)
+  User "1" *-- "0..*" Appareil
+  Village "1" -- "0..*" Organisation : siège
+  Village "1" -- "0..*" Producteur : habite
+  User "0..1" -- "0..*" Producteur : suit (agent, vide = non assigné)
+  Producteur "1" *-- "1..*" Affectation : historique
+  User "1" -- "0..*" Affectation : agent
+  Organisation "0..1" -- "0..*" Producteur : adhère
+  Producteur "0..1" -- "0..1" User : compte mobile
+  Producteur "1" *-- "0..5" PieceProducteur
+  Producteur "1" *-- "0..*" Parcelle
+  Parcelle "1" -- "0..*" CultureParcelle
+  Culture "1" -- "0..*" CultureParcelle
+  CampagneAgricole "1" -- "0..*" CultureParcelle
+  User ..> Role

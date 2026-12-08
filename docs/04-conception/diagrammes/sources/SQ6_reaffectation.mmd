@@ -1,0 +1,30 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor D as Délégué
+  participant Web as Web React
+  participant API as API Laravel<br/>AffectationController
+  participant AS as AffectationService
+  participant DB as MySQL
+  participant FCM as Firebase Cloud Messaging
+  participant M1 as Mobile de l'ancien agent
+  participant M2 as Mobile du nouvel agent
+  Note over D,Web: Cas fréquent : un agent part, ses producteurs deviennent "non assignés"
+  D->>Web: ouvre "Producteurs non assignés"
+  Web->>API: GET /api/v1/producteurs/non-assignes
+  API-->>Web: 200 {data: [...], meta: {total}}
+  D->>Web: choisit un producteur et le nouvel agent, saisit le motif
+  Web->>API: POST /api/v1/producteurs/{uuid}/reaffecter {agent_uuid, motif}
+  API->>API: Policy : producteur et agent du même arrondissement que le délégué
+  API->>AS: reaffecter(producteur, agent, motif)
+  AS->>DB: transaction : affectation en cours → date_fin = maintenant
+  AS->>DB: nouvelle affectation (agent, date_debut, affecte_par = délégué)
+  AS->>DB: producteurs.agent_id = nouvel agent, version + 1
+  AS->>DB: journal_activites "reaffectation"
+  API-->>Web: 200 {data: producteur}
+  API->>FCM: prévenir les deux agents
+  M2->>API: GET /api/v1/sync/pull?since=…
+  API-->>M2: le producteur apparaît chez le nouvel agent
+  M1->>API: POST /api/v1/sync/push (modification faite hors ligne avant la réaffectation)
+  API-->>M1: résultat refusee, code PRODUCTEUR_REAFFECTE
+  M1->>M1: la fiche disparaît de l'ancien agent, refus affiché dans Synchronisation

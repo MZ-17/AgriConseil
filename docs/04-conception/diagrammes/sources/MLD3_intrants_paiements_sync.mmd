@@ -1,0 +1,176 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+erDiagram
+  arrondissements {
+    bigint id PK
+    bigint departement_id FK
+    bigint zone_agroecologique_id FK
+    varchar code UK
+    varchar nom
+    decimal latitude
+    decimal longitude
+  }
+  campagnes_agricoles {
+    bigint id PK
+    varchar libelle UK
+    smallint annee
+    enum saison
+    date date_debut
+    date date_fin
+    boolean active
+  }
+  producteurs {
+    bigint id PK
+    char uuid UK
+    varchar code_producteur UK
+    bigint user_id FK,UK
+    bigint agent_id FK
+    bigint village_id FK
+    bigint organisation_id FK
+    varchar nom
+    varchar prenom
+    enum sexe
+    date date_naissance
+    smallint annee_naissance
+    varchar telephone
+    enum langue
+    varchar point_repere
+    decimal latitude
+    decimal longitude
+    varchar photo_path
+    timestamp consentement_at
+    boolean sms_actif
+    enum statut
+    varchar motif_rejet
+    int version
+    timestamp deleted_at
+  }
+  users {
+    bigint id PK
+    char uuid UK
+    varchar nom
+    varchar prenom
+    varchar telephone UK
+    varchar email UK
+    varchar password
+    enum role
+    enum langue
+    boolean actif
+    bigint arrondissement_id FK
+    bigint cree_par FK
+    timestamp derniere_connexion_at
+    timestamp deleted_at
+  }
+  appareils {
+    bigint id PK
+    char uuid UK
+    bigint user_id FK
+    bigint token_id
+    varchar nom
+    enum plateforme
+    varchar version_app
+    varchar fcm_token
+    varchar curseur_sync
+    timestamp derniere_synchro_at
+    timestamp revoque_at
+  }
+  intrants {
+    bigint id PK
+    varchar code UK
+    varchar nom_fr
+    varchar nom_en
+    enum type
+    enum unite
+    int prix_unitaire_fcfa
+    int prix_subventionne_fcfa
+    decimal plafond_par_ha
+    boolean actif
+  }
+  dotations {
+    bigint id PK
+    bigint arrondissement_id FK
+    bigint campagne_agricole_id FK
+    bigint intrant_id FK
+    decimal quantite_allouee
+  }
+  distributions {
+    bigint id PK
+    char uuid UK
+    varchar numero UK
+    bigint producteur_id FK
+    bigint agent_id FK
+    bigint campagne_agricole_id FK
+    int montant_total_fcfa
+    int quote_part_fcfa
+    enum statut
+    varchar photo_bon_path
+    timestamp remise_at
+    int version
+    timestamp deleted_at
+  }
+  distributions_intrants {
+    bigint id PK
+    bigint distribution_id FK
+    bigint intrant_id FK
+    decimal quantite
+    int prix_unitaire_fcfa
+    int prix_subventionne_fcfa
+  }
+  paiements {
+    bigint id PK
+    char uuid UK
+    bigint distribution_id FK
+    enum mode
+    enum agregateur
+    varchar telephone_payeur
+    int montant_fcfa
+    varchar reference_interne UK
+    varchar reference_agregateur
+    varchar numero_recu
+    enum statut
+    json payload_webhook
+    bigint encaisse_par FK
+    timestamp confirme_at
+  }
+  operations_sync {
+    bigint id PK
+    char uuid_operation UK
+    bigint appareil_id FK
+    varchar entite
+    char uuid_entite
+    enum action
+    json payload
+    int version_client
+    enum statut
+    varchar code_erreur
+    varchar message
+    timestamp resolu_at
+    timestamp recu_at
+  }
+  journal_activites {
+    bigint id PK
+    bigint user_id FK
+    enum action
+    varchar sujet_type
+    bigint sujet_id
+    json details
+    varchar ip
+    decimal latitude
+    decimal longitude
+  }
+  users |o--o| producteurs : "user_id"
+  users |o--o{ producteurs : "agent_id"
+  arrondissements |o--o{ users : "arrondissement_id"
+  users |o--o{ users : "cree_par"
+  users ||--o{ appareils : "user_id"
+  arrondissements ||--o{ dotations : "arrondissement_id"
+  campagnes_agricoles ||--o{ dotations : "campagne_agricole_id"
+  intrants ||--o{ dotations : "intrant_id"
+  producteurs ||--o{ distributions : "producteur_id"
+  users ||--o{ distributions : "agent_id"
+  campagnes_agricoles ||--o{ distributions : "campagne_agricole_id"
+  distributions ||--o{ distributions_intrants : "distribution_id"
+  intrants ||--o{ distributions_intrants : "intrant_id"
+  distributions ||--o{ paiements : "distribution_id"
+  users |o--o{ paiements : "encaisse_par"
+  appareils ||--o{ operations_sync : "appareil_id"
+  users |o--o{ journal_activites : "user_id"

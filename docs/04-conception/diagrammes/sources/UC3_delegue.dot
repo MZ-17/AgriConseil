@@ -1,0 +1,45 @@
+digraph G {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=13, nodesep=0.22, ranksep=0.9, pad=0.3, bgcolor=white, newrank=true, splines=true];
+ node  [fontname="DejaVu Sans", fontsize=12];
+ edge  [fontname="DejaVu Sans", fontsize=10, color="#455A64", arrowhead=none];
+ DEL [shape=none, image="/home/claude/v3/diagrams/src/actor.png", label="Délégué\nd'arrondissement", labelloc=b, imagepos=tc, height=1.05, width=2.2, fixedsize=true, fontsize=12];
+ subgraph cluster_sys { label="AgriConseil — Délégué d'arrondissement (web React)"; style=rounded; color="#9E9E9E"; fontsize=14;
+ a [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Se connecter (US-39)", margin="0.12,0.04"];
+ ag [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Gérer les agents de son\narrondissement (US-40)", margin="0.12,0.04"];
+ vil [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Attribuer les villages\nd'un agent", margin="0.12,0.04"];
+ rev [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Révoquer l'appareil\nd'un agent", margin="0.12,0.04"];
+ na [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter les producteurs\nnon assignés (US-05)", margin="0.12,0.04"];
+ ra [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Réaffecter un producteur\n(US-05)", margin="0.12,0.04"];
+ v [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Valider / rejeter une\nfiche producteur (US-05)", margin="0.12,0.04"];
+ cs [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Créer une campagne\nSMS ciblée (US-15)", margin="0.12,0.04"];
+ est [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Prévisualiser destinataires\net coût", margin="0.12,0.04"];
+ met [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Valider une alerte\nmétéo (US-18)", margin="0.12,0.04"];
+ sig [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Superviser signalements\net escalades (US-23)", margin="0.12,0.04"];
+ phy [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Lancer une campagne\nphytosanitaire (US-23)", margin="0.12,0.04"];
+ dist [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Suivre distributions\net dotations (US-33)", margin="0.12,0.04"];
+ map [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter la carte\n(US-35, US-36)", margin="0.12,0.04"];
+ tb [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Consulter le tableau\nde bord (US-37)", margin="0.12,0.04"];
+ xl [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Exporter en Excel\n(US-38)", margin="0.12,0.04"];
+ pdf [shape=ellipse, style=filled, fillcolor="#EAF5EC", color="#2E7D32", label="Générer une fiche\nPDF (US-34)", margin="0.12,0.04"];
+ }
+ GW [shape=box, style="filled,dashed", fillcolor="#ECEFF1", color="#607D8B", label="«système»\nFournisseur SMS"];
+ DEL -> a [tailport=e, headport=w];
+ DEL -> ag [tailport=e, headport=w];
+ DEL -> na [tailport=e, headport=w];
+ DEL -> v [tailport=e, headport=w];
+ DEL -> cs [tailport=e, headport=w];
+ DEL -> met [tailport=e, headport=w];
+ DEL -> sig [tailport=e, headport=w];
+ DEL -> dist [tailport=e, headport=w];
+ DEL -> map [tailport=e, headport=w];
+ DEL -> tb [tailport=e, headport=w];
+ DEL -> pdf [tailport=e, headport=w];
+ cs -> est [style=dashed, arrowhead=vee, label="«include»", fontcolor="#455A64"];
+ sig -> phy [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ tb -> xl [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ ag -> vil [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ ag -> rev [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ na -> ra [dir=back, arrowtail=vee, style=dashed, label="«extend»", fontcolor="#455A64"];
+ cs -> GW;
+ {rank=max; GW;}
+}

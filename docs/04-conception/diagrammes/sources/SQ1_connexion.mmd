@@ -1,0 +1,48 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor U as Utilisateur
+  participant App as Web React / App Flutter
+  participant API as API Laravel<br/>AuthController
+  participant DB as MySQL
+  participant GW as SmsGateway
+  alt Admin, délégué, agent : mot de passe
+    U->>App: saisit téléphone (ou e-mail) + mot de passe
+    App->>API: POST /api/v1/auth/login<br/>{identifiant, mot_de_passe, appareil{uuid, nom, plateforme, fcm_token}}
+    API->>API: RateLimiter : 5 essais par minute et par identifiant
+    alt Limite dépassée
+      API-->>App: 429
+    else Sous la limite
+      API->>DB: utilisateur actif (users.actif = vrai) pour cet identifiant
+      alt Identifiants invalides ou compte désactivé
+        API-->>App: 422 {message, errors}
+        App-->>U: message d'erreur (FR/EN)
+      else Identifiants valides
+        API->>DB: créer ou mettre à jour l'appareil (uuid, fcm_token)
+        API->>DB: créer le jeton Sanctum de l'appareil
+        API->>DB: journal_activites "connexion"
+        API-->>App: 200 {data: {token, user}}
+        App->>API: GET /api/v1/auth/me
+        API-->>App: 200 {data: {role, perimetre, langue}}
+        App-->>U: espace correspondant au rôle
+      end
+    end
+  else Producteur : code SMS à usage unique
+    U->>App: saisit son numéro de téléphone
+    App->>API: POST /api/v1/auth/code {telephone}
+    API->>DB: producteur existant pour ce numéro ?
+    API->>DB: codes_verification (code haché, expire dans 10 min)
+    API->>GW: envoyer le code par SMS
+    GW-->>U: SMS "Votre code AgriConseil : 482913"
+    API-->>App: 202 {message: "Code envoyé"}
+    U->>App: saisit le code
+    App->>API: POST /api/v1/auth/code/verifier {telephone, code, appareil}
+    API->>DB: vérifier code, expiration, 3 essais au plus
+    alt Code valide
+      API->>DB: créer le compte producteur si absent, l'appareil et le jeton
+      API-->>App: 200 {data: {token, user}}
+    else Code faux ou expiré
+      API-->>App: 422
+    end
+  end
+  Note over App,API: Ensuite : Authorization: Bearer <jeton> sur chaque requête,<br/>Accept-Language: fr ou en

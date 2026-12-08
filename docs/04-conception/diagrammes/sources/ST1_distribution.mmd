@@ -1,0 +1,11 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+stateDiagram-v2
+  direction LR
+  state "Distribution (bon d'intrants)" as D {
+    [*] --> en_attente_paiement : enregistrée par l'agent
+    en_attente_paiement --> payee : webhook Orange Money réussi\nou espèces encaissées
+    en_attente_paiement --> annulee : annulation (motif)
+    payee --> remise : remise confirmée par l'agent
+    remise --> [*]
+    annulee --> [*]
+  }

@@ -1,0 +1,124 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+classDiagram
+  direction TB
+  class Culture
+  class ZoneAgroecologique
+  class Producteur
+  class Parcelle
+  class CultureParcelle
+  class User
+  class Arrondissement
+  class CalendrierCultural {
+    +string type_activite
+    +string titre_fr
+    +string titre_en
+    +text conseil_fr
+    +text conseil_en
+    +string sms_fr
+    +string sms_en
+    +string mode_planification
+    +int jours_apres_semis
+    +int mois_debut
+    +int duree_jours
+    +dateDebutPour(CultureParcelle cp) date
+  }
+  class ModeleSms {
+    +string code
+    +string type
+    +string contenu_fr
+    +string contenu_en
+    +rendre(array variables, string langue) string
+  }
+  class CampagneSms {
+    +uuid uuid
+    +string type
+    +string origine
+    +string titre
+    +string message_fr
+    +string message_en
+    +json criteres
+    +StatutCampagne statut
+    +datetime planifiee_pour
+    +int nb_destinataires
+    +int nb_segments
+    +int cout_estime_fcfa
+    +exigeValidation() bool
+    +lancer()
+    +valider(User admin)
+    +rejeter(string motif)
+  }
+  class SmsLog {
+    +string telephone
+    +string langue
+    +string contenu
+    +int nb_segments
+    +StatutSms statut
+    +string fournisseur_message_id
+    +int tentatives
+    +marquerEnvoye(string id)
+    +marquerDelivre()
+    +marquerEchec(string erreur)
+  }
+  class Maladie {
+    +string nom_fr
+    +string nom_en
+    +string type
+    +text symptomes_fr
+    +text traitement_fr
+  }
+  class SignalementMaladie {
+    +uuid uuid
+    +string code_suivi
+    +string description
+    +float latitude
+    +float longitude
+    +StatutSignalement statut
+    +datetime escalade_at
+    +prendreEnCharge(User agent)
+    +escalader()
+    +clore()
+  }
+  class PhotoSignalement {
+    +string fichier_path
+  }
+  class Diagnostic {
+    +string gravite
+    +string autre_maladie
+    +string recommandation
+    +datetime diagnostique_at
+  }
+  class StatutSignalement {
+    <<enumeration>>
+    nouveau
+    en_cours
+    diagnostique
+    clos
+  }
+  class StatutSms {
+    <<enumeration>>
+    en_attente
+    envoye
+    delivre
+    echec
+  }
+  Culture "1" -- "0..*" CalendrierCultural
+  ZoneAgroecologique "1" -- "0..*" CalendrierCultural
+  ModeleSms "0..1" -- "0..*" CampagneSms : utilise
+  User "0..1" -- "0..*" CampagneSms : crée (admin, délégué, agent)
+  User "0..1" -- "0..*" CampagneSms : valide
+  Arrondissement "0..1" -- "0..*" CampagneSms : cible
+  CampagneSms "0..1" *-- "0..*" SmsLog
+  Producteur "0..1" -- "0..*" SmsLog : reçoit
+  CalendrierCultural "0..1" -- "0..*" SmsLog : déclenche
+  CultureParcelle "0..1" -- "0..*" SmsLog : concerne
+  Culture "1" -- "0..*" Maladie
+  Producteur "1" -- "0..*" SignalementMaladie : signale
+  Parcelle "0..1" -- "0..*" SignalementMaladie
+  Culture "1" -- "0..*" SignalementMaladie
+  User "1" -- "0..*" SignalementMaladie : saisit
+  SignalementMaladie "1" *-- "1..3" PhotoSignalement
+  SignalementMaladie "1" -- "0..1" Diagnostic
+  User "1" -- "0..*" Diagnostic : pose (agent)
+  Maladie "0..1" -- "0..*" Diagnostic : identifie
+  SignalementMaladie ..> StatutSignalement
+  SmsLog ..> StatutSms

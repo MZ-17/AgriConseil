@@ -1,0 +1,239 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+erDiagram
+  cultures {
+    bigint id PK
+    varchar code UK
+    varchar nom_fr
+    varchar nom_en
+    enum type
+    decimal rendement_reference_t_ha
+    smallint cycle_jours
+    char couleur_carte
+  }
+  zones_agroecologiques {
+    bigint id PK
+    varchar code UK
+    varchar nom_fr
+    varchar nom_en
+    text description
+  }
+  users {
+    bigint id PK
+    char uuid UK
+    varchar nom
+    varchar prenom
+    varchar telephone UK
+    varchar email UK
+    varchar password
+    enum role
+    enum langue
+    boolean actif
+    bigint arrondissement_id FK
+    bigint cree_par FK
+    timestamp derniere_connexion_at
+    timestamp deleted_at
+  }
+  arrondissements {
+    bigint id PK
+    bigint departement_id FK
+    bigint zone_agroecologique_id FK
+    varchar code UK
+    varchar nom
+    decimal latitude
+    decimal longitude
+  }
+  producteurs {
+    bigint id PK
+    char uuid UK
+    varchar code_producteur UK
+    bigint user_id FK,UK
+    bigint agent_id FK
+    bigint village_id FK
+    bigint organisation_id FK
+    varchar nom
+    varchar prenom
+    enum sexe
+    date date_naissance
+    smallint annee_naissance
+    varchar telephone
+    enum langue
+    varchar point_repere
+    decimal latitude
+    decimal longitude
+    varchar photo_path
+    timestamp consentement_at
+    boolean sms_actif
+    enum statut
+    varchar motif_rejet
+    int version
+    timestamp deleted_at
+  }
+  parcelles {
+    bigint id PK
+    char uuid UK
+    bigint producteur_id FK
+    bigint releve_par FK
+    varchar nom
+    json polygone
+    smallint nb_sommets
+    decimal superficie_ha
+    decimal superficie_mobile_ha
+    decimal perimetre_m
+    decimal precision_moyenne_m
+    enum mode_releve
+    decimal centroide_lat
+    decimal centroide_lng
+    timestamp releve_le
+    int version
+    timestamp deleted_at
+  }
+  cultures_parcelles {
+    bigint id PK
+    char uuid UK
+    bigint parcelle_id FK
+    bigint culture_id FK
+    bigint campagne_agricole_id FK
+    decimal superficie_cultivee_ha
+    date date_semis
+    varchar variete
+    decimal rendement_observe_t_ha
+    enum statut
+    int version
+    timestamp deleted_at
+  }
+  calendriers_culturaux {
+    bigint id PK
+    bigint culture_id FK
+    bigint zone_agroecologique_id FK
+    enum type_activite
+    varchar titre_fr
+    varchar titre_en
+    text conseil_fr
+    text conseil_en
+    varchar sms_fr
+    varchar sms_en
+    enum mode_planification
+    smallint jours_apres_semis
+    tinyint mois_debut
+    tinyint jour_debut
+    smallint duree_jours
+  }
+  modeles_sms {
+    bigint id PK
+    varchar code UK
+    enum type
+    varchar contenu_fr
+    varchar contenu_en
+    boolean actif
+  }
+  campagnes_sms {
+    bigint id PK
+    char uuid UK
+    enum type
+    enum origine
+    bigint modele_sms_id FK
+    varchar titre
+    varchar message_fr
+    varchar message_en
+    json criteres
+    bigint arrondissement_id FK
+    enum statut
+    timestamp planifiee_pour
+    int nb_destinataires
+    tinyint nb_segments
+    int cout_estime_fcfa
+    bigint cree_par FK
+    bigint valide_par FK
+    timestamp valide_at
+    varchar motif_rejet
+  }
+  sms_logs {
+    bigint id PK
+    bigint campagne_sms_id FK
+    bigint producteur_id FK
+    bigint calendrier_cultural_id FK
+    bigint culture_parcelle_id FK
+    varchar telephone
+    enum langue
+    varchar contenu
+    tinyint nb_segments
+    enum statut
+    varchar fournisseur_message_id
+    tinyint tentatives
+    varchar erreur
+    timestamp envoye_at
+    timestamp delivre_at
+  }
+  maladies {
+    bigint id PK
+    bigint culture_id FK
+    varchar nom_fr
+    varchar nom_en
+    enum type
+    text symptomes_fr
+    text symptomes_en
+    text traitement_fr
+    text traitement_en
+    varchar photo_reference_path
+  }
+  signalements_maladies {
+    bigint id PK
+    char uuid UK
+    varchar code_suivi UK
+    bigint producteur_id FK
+    bigint parcelle_id FK
+    bigint culture_id FK
+    bigint saisi_par FK
+    varchar description
+    decimal latitude
+    decimal longitude
+    enum statut
+    timestamp escalade_at
+    int version
+    timestamp deleted_at
+  }
+  photos_signalement {
+    bigint id PK
+    char uuid UK
+    bigint signalement_maladie_id FK
+    varchar fichier_path
+  }
+  diagnostics {
+    bigint id PK
+    char uuid UK
+    bigint signalement_maladie_id FK,UK
+    bigint agent_id FK
+    bigint maladie_id FK
+    varchar autre_maladie
+    enum gravite
+    varchar recommandation
+    timestamp diagnostique_at
+  }
+  arrondissements |o--o{ users : "arrondissement_id"
+  users |o--o{ users : "cree_par"
+  zones_agroecologiques ||--o{ arrondissements : "zone_agroecologique_id"
+  users |o--o| producteurs : "user_id"
+  users |o--o{ producteurs : "agent_id"
+  producteurs ||--o{ parcelles : "producteur_id"
+  users |o--o{ parcelles : "releve_par"
+  parcelles ||--o{ cultures_parcelles : "parcelle_id"
+  cultures ||--o{ cultures_parcelles : "culture_id"
+  cultures ||--o{ calendriers_culturaux : "culture_id"
+  zones_agroecologiques ||--o{ calendriers_culturaux : "zone_agroecologique_id"
+  modeles_sms |o--o{ campagnes_sms : "modele_sms_id"
+  arrondissements |o--o{ campagnes_sms : "arrondissement_id"
+  users |o--o{ campagnes_sms : "cree_par"
+  users |o--o{ campagnes_sms : "valide_par"
+  campagnes_sms |o--o{ sms_logs : "campagne_sms_id"
+  producteurs |o--o{ sms_logs : "producteur_id"
+  calendriers_culturaux |o--o{ sms_logs : "calendrier_cultural_id"
+  cultures_parcelles |o--o{ sms_logs : "culture_parcelle_id"
+  cultures ||--o{ maladies : "culture_id"
+  producteurs ||--o{ signalements_maladies : "producteur_id"
+  parcelles |o--o{ signalements_maladies : "parcelle_id"
+  cultures ||--o{ signalements_maladies : "culture_id"
+  users ||--o{ signalements_maladies : "saisi_par"
+  signalements_maladies ||--o{ photos_signalement : "signalement_maladie_id"
+  signalements_maladies ||--o| diagnostics : "signalement_maladie_id"
+  users ||--o{ diagnostics : "agent_id"
+  maladies |o--o{ diagnostics : "maladie_id"

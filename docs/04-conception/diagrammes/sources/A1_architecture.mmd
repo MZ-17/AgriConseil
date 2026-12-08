@@ -1,0 +1,32 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'14px','clusterBkg':'#FAFAF7','clusterBorder':'#9E9E9E'}}}%%
+flowchart LR
+  subgraph C["Clients"]
+    direction TB
+    P["Téléphone basique<br/><i>Producteur</i><br/>reçoit les SMS"]
+    M["App mobile Flutter<br/><i>Agent (terrain) · Producteur</i><br/>drift chiffrée · file de synchro"]
+    W["App web React (Vite)<br/><i>Admin · Délégué · Agent (bureau)</i><br/>Leaflet · graphiques"]
+  end
+  subgraph S["Serveur AgriConseil"]
+    direction TB
+    A["API REST Laravel /api/v1<br/>Sanctum · Policies · scopeVisiblePar"]
+    Q["Files d'attente + planificateur<br/>SMS · PDF · Excel · météo · escalade"]
+    DB[("MySQL 8")]
+    F[("Stockage privé<br/>photos · pièces · PDF")]
+  end
+  subgraph T["Services tiers (sandbox)"]
+    direction TB
+    GW["Fournisseur SMS"]
+    MM["Agrégateur CinetPay / NotchPay<br/>Orange Money"]
+    FCM["Firebase Cloud Messaging"]
+    MET["API météo"]
+  end
+  M -- "HTTPS / JSON<br/>sync push · pull" --> A
+  W -- "HTTPS / JSON" --> A
+  A --- DB
+  A --- F
+  A --> Q
+  Q --> GW
+  Q --> FCM
+  Q --> MET
+  A <--> MM
+  GW -. "SMS" .-> P

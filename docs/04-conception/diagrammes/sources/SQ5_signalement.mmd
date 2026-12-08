@@ -1,0 +1,34 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor P as Producteur
+  participant AppP as App Flutter<br/>(espace producteur)
+  participant API as API Laravel<br/>SignalementController
+  participant DB as MySQL
+  participant FCM as Firebase Cloud Messaging
+  participant AppA as App Flutter ou Web<br/>(agent)
+  actor AG as Agent
+  participant Q as File d'attente
+  participant GW as SmsGateway
+  participant J as EscaladerSignalementsJob<br/>(planifié)
+  P->>AppP: photographie la plante (1 à 3 photos), choisit la culture
+  AppP->>AppP: compresse (< 500 Ko), ajoute le GPS, met en file si hors ligne
+  AppP->>API: POST /api/v1/signalements (puis les photos)
+  API->>DB: signalements_maladies {statut: nouveau, code_suivi: SIG-…}
+  API->>FCM: notifier l'agent assigné au producteur
+  FCM-)AppA: "Nouveau signalement : cacao, Nkol-Ebae"
+  API-->>AppP: 201 {data: {uuid, code_suivi}}
+  AG->>AppA: ouvre le signalement
+  AppA->>API: PATCH /api/v1/signalements/{uuid} {statut: en_cours, version}
+  AG->>AppA: choisit la maladie du catalogue, la gravité, la recommandation
+  AppA->>API: POST /api/v1/signalements/{uuid}/diagnostic
+  API->>DB: diagnostics + statut = diagnostique
+  API->>Q: SMS de recommandation au producteur
+  Q->>GW: envoyer (langue du producteur)
+  GW-)P: SMS "Pourriture brune : retirez les cabosses malades…"
+  API-->>AppA: 201
+  opt Aucune prise en charge après 48 h (parametres : escalade.delai_heures)
+    J->>DB: signalements "nouveau" de plus de 48 h
+    J->>DB: escalade_at = maintenant
+    J-)FCM: alerte au délégué d'arrondissement
+  end

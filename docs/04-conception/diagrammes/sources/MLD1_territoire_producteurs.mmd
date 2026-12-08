@@ -1,0 +1,193 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+erDiagram
+  zones_agroecologiques {
+    bigint id PK
+    varchar code UK
+    varchar nom_fr
+    varchar nom_en
+    text description
+  }
+  regions {
+    bigint id PK
+    varchar code UK
+    varchar nom
+  }
+  departements {
+    bigint id PK
+    bigint region_id FK
+    varchar nom
+  }
+  arrondissements {
+    bigint id PK
+    bigint departement_id FK
+    bigint zone_agroecologique_id FK
+    varchar code UK
+    varchar nom
+    decimal latitude
+    decimal longitude
+  }
+  villages {
+    bigint id PK
+    bigint arrondissement_id FK
+    varchar nom
+    decimal latitude
+    decimal longitude
+  }
+  users {
+    bigint id PK
+    char uuid UK
+    varchar nom
+    varchar prenom
+    varchar telephone UK
+    varchar email UK
+    varchar password
+    enum role
+    enum langue
+    boolean actif
+    bigint arrondissement_id FK
+    bigint cree_par FK
+    timestamp derniere_connexion_at
+    timestamp deleted_at
+  }
+  agent_village {
+    bigint agent_id PK,FK
+    bigint village_id PK,FK
+  }
+  appareils {
+    bigint id PK
+    char uuid UK
+    bigint user_id FK
+    bigint token_id
+    varchar nom
+    enum plateforme
+    varchar version_app
+    varchar fcm_token
+    varchar curseur_sync
+    timestamp derniere_synchro_at
+    timestamp revoque_at
+  }
+  organisations {
+    bigint id PK
+    bigint village_id FK
+    varchar nom
+    enum type
+    varchar telephone
+  }
+  producteurs {
+    bigint id PK
+    char uuid UK
+    varchar code_producteur UK
+    bigint user_id FK,UK
+    bigint agent_id FK
+    bigint village_id FK
+    bigint organisation_id FK
+    varchar nom
+    varchar prenom
+    enum sexe
+    date date_naissance
+    smallint annee_naissance
+    varchar telephone
+    enum langue
+    varchar point_repere
+    decimal latitude
+    decimal longitude
+    varchar photo_path
+    timestamp consentement_at
+    boolean sms_actif
+    enum statut
+    varchar motif_rejet
+    int version
+    timestamp deleted_at
+  }
+  affectations {
+    bigint id PK
+    bigint producteur_id FK
+    bigint agent_id FK
+    bigint affecte_par FK
+    timestamp date_debut
+    timestamp date_fin
+    varchar motif
+  }
+  pieces_producteur {
+    bigint id PK
+    char uuid UK
+    bigint producteur_id FK
+    enum type
+    varchar fichier_path
+    timestamp deleted_at
+  }
+  parcelles {
+    bigint id PK
+    char uuid UK
+    bigint producteur_id FK
+    bigint releve_par FK
+    varchar nom
+    json polygone
+    smallint nb_sommets
+    decimal superficie_ha
+    decimal superficie_mobile_ha
+    decimal perimetre_m
+    decimal precision_moyenne_m
+    enum mode_releve
+    decimal centroide_lat
+    decimal centroide_lng
+    timestamp releve_le
+    int version
+    timestamp deleted_at
+  }
+  cultures {
+    bigint id PK
+    varchar code UK
+    varchar nom_fr
+    varchar nom_en
+    enum type
+    decimal rendement_reference_t_ha
+    smallint cycle_jours
+    char couleur_carte
+  }
+  campagnes_agricoles {
+    bigint id PK
+    varchar libelle UK
+    smallint annee
+    enum saison
+    date date_debut
+    date date_fin
+    boolean active
+  }
+  cultures_parcelles {
+    bigint id PK
+    char uuid UK
+    bigint parcelle_id FK
+    bigint culture_id FK
+    bigint campagne_agricole_id FK
+    decimal superficie_cultivee_ha
+    date date_semis
+    varchar variete
+    decimal rendement_observe_t_ha
+    enum statut
+    int version
+    timestamp deleted_at
+  }
+  regions ||--o{ departements : "region_id"
+  departements ||--o{ arrondissements : "departement_id"
+  zones_agroecologiques ||--o{ arrondissements : "zone_agroecologique_id"
+  arrondissements ||--o{ villages : "arrondissement_id"
+  arrondissements |o--o{ users : "arrondissement_id"
+  users |o--o{ users : "cree_par"
+  users ||--o{ agent_village : "agent_id"
+  villages ||--o{ agent_village : "village_id"
+  users ||--o{ appareils : "user_id"
+  villages ||--o{ organisations : "village_id"
+  users |o--o| producteurs : "user_id"
+  users |o--o{ producteurs : "agent_id"
+  villages ||--o{ producteurs : "village_id"
+  organisations |o--o{ producteurs : "organisation_id"
+  producteurs ||--o{ affectations : "producteur_id"
+  users ||--o{ affectations : "agent_id"
+  users |o--o{ affectations : "affecte_par"
+  producteurs ||--o{ pieces_producteur : "producteur_id"
+  producteurs ||--o{ parcelles : "producteur_id"
+  users |o--o{ parcelles : "releve_par"
+  parcelles ||--o{ cultures_parcelles : "parcelle_id"
+  cultures ||--o{ cultures_parcelles : "culture_id"
+  campagnes_agricoles ||--o{ cultures_parcelles : "campagne_agricole_id"

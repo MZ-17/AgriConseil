@@ -1,0 +1,45 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor AG as Agent
+  participant UI as App Flutter (écran + provider)
+  participant R as Repository<br/>+ base drift chiffrée
+  participant SY as core/sync<br/>(workmanager)
+  participant API as API Laravel<br/>SyncController
+  participant SS as SyncService<br/>+ ResolutionConflitService
+  participant DB as MySQL
+  Note over AG,R: Hors ligne : l'écran lit et écrit toujours en local
+  AG->>UI: recense un producteur, relève une parcelle
+  UI->>R: enregistrer (uuid, version = 1, à synchroniser)
+  R->>R: ajouter l'opération à la file {uuid_operation, entite, action, payload, version}
+  R-->>UI: OK (superficie calculée sur le téléphone)
+  Note over SY: Retour du réseau (connectivity_plus) ou bouton "Synchroniser"
+  SY->>R: lire jusqu'à 100 opérations en attente, dans l'ordre
+  SY->>API: POST /api/v1/sync/push {appareil_uuid, operations[]}
+  API->>SS: push(appareil, operations)
+  loop Pour chaque opération
+    SS->>DB: uuid_operation déjà reçu ?
+    alt Déjà reçu (renvoi après coupure)
+      SS-->>SS: renvoyer le résultat précédent (idempotence)
+    else Producteur réaffecté à un autre agent depuis
+      SS->>DB: operations_sync = refusee, code PRODUCTEUR_REAFFECTE
+    else Version serveur plus récente (fiche modifiée sur le web)
+      SS->>DB: operations_sync = conflit, code VERSION_CONFLIT
+    else Cas normal
+      SS->>DB: appliquer en transaction, recalculer la superficie,<br/>attribuer code_producteur, version + 1
+      SS->>DB: operations_sync = appliquee, journal_activites
+    end
+  end
+  API-->>SY: 200 {data: [{uuid_operation, statut, code_erreur, version}]}
+  SY->>R: retirer les opérations appliquées, marquer refus et conflits
+  loop Pour chaque photo en attente
+    SY->>API: POST /api/v1/sync/fichiers (multipart, uuid de l'objet)
+    API-->>SY: 201, ou nouvelle tentative plus tard
+  end
+  SY->>API: GET /api/v1/sync/pull?since=<curseur>
+  API->>SS: pull(agent, curseur)
+  SS->>DB: changements du périmètre de l'agent depuis le curseur
+  API-->>SY: 200 {data: changements, meta: {curseur}}
+  SY->>R: appliquer en local, mémoriser le curseur
+  SY-->>UI: bandeau "0 en attente" ou écran Synchronisation (refus, conflits)
+  Note over AG,UI: Conflit : l'agent choisit la version à garder sur l'écran Synchronisation

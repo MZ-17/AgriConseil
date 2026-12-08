@@ -1,0 +1,101 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','fontFamily':'DejaVu Sans, Arial','fontSize':'13px'}}}%%
+classDiagram
+  direction TB
+  class Arrondissement
+  class CampagneAgricole
+  class Producteur
+  class User
+  class Appareil
+  class Intrant {
+    +string code
+    +string nom_fr
+    +string type
+    +string unite
+    +int prix_unitaire_fcfa
+    +int prix_subventionne_fcfa
+    +float plafond_par_ha
+    +plafondPour(float superficie_ha) float
+  }
+  class Dotation {
+    +float quantite_allouee
+    +resteDisponible() float
+  }
+  class Distribution {
+    +uuid uuid
+    +string numero
+    +int montant_total_fcfa
+    +int quote_part_fcfa
+    +StatutDistribution statut
+    +datetime remise_at
+    +int version
+    +calculerQuotePart() int
+    +marquerPayee()
+    +confirmerRemise()
+    +annuler()
+  }
+  class DistributionIntrant {
+    +float quantite
+    +int prix_unitaire_fcfa
+    +int prix_subventionne_fcfa
+    +sousTotalQuotePart() int
+  }
+  class Paiement {
+    +uuid uuid
+    +string mode
+    +string agregateur
+    +string telephone_payeur
+    +int montant_fcfa
+    +string reference_interne
+    +string reference_agregateur
+    +string numero_recu
+    +StatutPaiement statut
+    +datetime confirme_at
+    +confirmer(json payload)
+    +echouer(string motif)
+  }
+  class OperationSync {
+    +uuid uuid_operation
+    +string entite
+    +uuid uuid_entite
+    +string action
+    +json payload
+    +int version_client
+    +string statut
+    +string code_erreur
+  }
+  class JournalActivite {
+    +TypeAction action
+    +string sujet_type
+    +int sujet_id
+    +json details
+    +string ip
+  }
+  class StatutDistribution {
+    <<enumeration>>
+    en_attente_paiement
+    payee
+    remise
+    annulee
+  }
+  class StatutPaiement {
+    <<enumeration>>
+    initie
+    en_attente
+    reussi
+    echoue
+    expire
+  }
+  Arrondissement "1" -- "0..*" Dotation
+  CampagneAgricole "1" -- "0..*" Dotation
+  Intrant "1" -- "0..*" Dotation
+  Producteur "1" -- "0..*" Distribution : bénéficie
+  User "1" -- "0..*" Distribution : enregistre (agent)
+  CampagneAgricole "1" -- "0..*" Distribution
+  Distribution "1" *-- "1..*" DistributionIntrant : lignes
+  Intrant "1" -- "0..*" DistributionIntrant
+  Distribution "1" -- "0..*" Paiement : réglée par
+  User "0..1" -- "0..*" Paiement : encaisse (espèces)
+  Appareil "1" -- "0..*" OperationSync : envoie
+  User "0..1" -- "0..*" JournalActivite : auteur
+  Distribution ..> StatutDistribution
+  Paiement ..> StatutPaiement

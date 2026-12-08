@@ -1,0 +1,19 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+stateDiagram-v2
+  direction LR
+  state "CampagneSms" as C {
+    [*] --> brouillon
+    brouillon --> en_attente_validation : envoyer [plus de 1 000 destinataires]
+    brouillon --> planifiee : envoyer [date future]
+    brouillon --> en_cours : envoyer [immédiat]
+    en_attente_validation --> planifiee : validée [date future]
+    en_attente_validation --> en_cours : validée
+    en_attente_validation --> rejetee : rejetée (motif)
+    planifiee --> en_cours : date atteinte
+    brouillon --> annulee
+    planifiee --> annulee
+    en_cours --> terminee : dernier lot traité
+    terminee --> [*]
+    rejetee --> [*]
+    annulee --> [*]
+  }

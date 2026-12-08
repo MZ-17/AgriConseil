@@ -1,0 +1,11 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+stateDiagram-v2
+  direction LR
+  state "SignalementMaladie" as S {
+    [*] --> nouveau : créé (producteur ou agent)
+    nouveau --> en_cours : pris en charge par l'agent
+    nouveau --> nouveau : 48 h sans prise en charge\n/ escalade au délégué
+    en_cours --> diagnostique : diagnostic enregistré\n/ SMS au producteur
+    diagnostique --> clos : suivi terminé
+    clos --> [*]
+  }

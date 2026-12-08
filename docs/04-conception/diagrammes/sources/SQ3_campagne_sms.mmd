@@ -1,0 +1,50 @@
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#EAF5EC','primaryBorderColor':'#2E7D32','primaryTextColor':'#1B1B1B','lineColor':'#455A64','actorBkg':'#FFF8E1','actorBorder':'#F9A825','noteBkgColor':'#FFFDE7','noteBorderColor':'#BDBDBD','fontFamily':'DejaVu Sans, Arial','fontSize':'14px'},'sequence':{'mirrorActors':false,'showSequenceNumbers':true}}}%%
+sequenceDiagram
+  autonumber
+  actor D as Délégué (ou agent)
+  participant Web as Web React
+  participant API as API Laravel<br/>CampagneSmsController
+  participant CS as CampagneSmsService
+  participant DB as MySQL
+  actor A as Administrateur
+  participant W as Worker<br/>EnvoyerSmsJob
+  participant GW as SmsGateway
+  participant FCM as Firebase Cloud Messaging
+  actor P as Producteurs
+  D->>Web: rédige le message FR/EN (ou choisit un modèle SMS), choisit la cible
+  Web->>API: POST /api/v1/campagnes-sms/apercu {type, message_fr, message_en, criteres}
+  API->>CS: apercu(criteres)
+  CS->>DB: producteurs du périmètre, sms_actif = vrai
+  CS->>CS: dédoublonner les numéros, translittérer en GSM-7, compter segments et coût
+  API-->>Web: 200 {data: {nb_destinataires: 1240, nb_segments: 1, cout_estime_fcfa}}
+  D->>Web: valide l'aperçu, clique sur "Envoyer"
+  Web->>API: POST /api/v1/campagnes-sms
+  API->>API: plafond par rôle (parametres), agent : seulement ses producteurs
+  alt Plus de 1 000 destinataires ou plusieurs arrondissements
+    API->>DB: statut = en_attente_validation
+    API-->>Web: 202 {data: {statut: en_attente_validation}}
+    API-)A: notification "campagne à valider"
+    A->>API: POST /api/v1/campagnes-sms/{uuid}/valider
+  end
+  API->>CS: lancer(campagne)
+  CS->>DB: statut = en_cours, sms_logs (en_attente) créés par paquets
+  CS-)W: un EnvoyerSmsJob par lot de 100
+  API-->>Web: 202 {data: {statut: en_cours}}
+  loop Pour chaque lot
+    W->>GW: envoyerLot(100 SMS)
+    alt Accepté
+      GW-->>W: identifiants des messages
+      W->>DB: sms_logs = envoye, fournisseur_message_id
+    else Erreur
+      W->>W: nouvelle tentative (3 au plus, délai croissant)
+      W->>DB: après 3 échecs, sms_logs = echec
+    end
+  end
+  GW-)P: SMS reçus sur tous les téléphones
+  GW->>API: POST /api/v1/webhooks/sms (accusés, hors auth)
+  API->>DB: sms_logs = delivre ou echec
+  W->>FCM: push aux producteurs équipés de l'application
+  FCM-)P: notification "Nouvelle alerte"
+  W->>DB: dernier lot traité, campagne = terminee
+  Web->>API: GET /api/v1/campagnes-sms/{uuid}
+  API-->>Web: compteurs envoyés / délivrés / échecs
